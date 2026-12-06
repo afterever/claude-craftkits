@@ -41,6 +41,19 @@
   registry can take a few minutes to show the version; each package also lists a `0.0.0-stage`
   stub that npm created at its first publish, which is harmless: leave it). To retry one:
   `gh workflow run publish-npm.yml -f tag=<tag>`.
+- **A publish that dies with `ENEEDAUTH` ("need auth ... `npm adduser`") is not a missing login.**
+  It is npm rejecting the run's trusted-publisher identity. `npm trust list @afterever/<mod>` can
+  look correct and still fail: ctx 0.9.0 did, because npm's exchange service had no entry for it
+  though the list showed one. To see the real reason, temporarily add `--loglevel verbose` to the
+  `npm publish` line in `publish-npm.yml` (on a branch and a pull request, since the workflow
+  takes its scripts from the commit it runs at, so merge it before retrying) and read the
+  `oidc` lines: `POST .../oidc/token/exchange/package/... 404 "package not found"` means the
+  entry is missing on npm's side, while a 401 "unauthorized" means GitHub's token was refused.
+  For the 404, in the person's own terminal (after `npm login`; it needs 2FA, which Claude cannot
+  answer): `npm trust revoke @afterever/<mod> --id <id from npm trust list>`, then the
+  `npm trust github` command from the new-mod bullet below, then retry the publish. Revert the
+  verbose flag afterwards. The same error also appears for a brand-new mod whose trust was
+  never set.
 - **The same workflow also publishes to GitHub Packages**, which is what fills the "Packages" box on
   the repository homepage (it only lists GitHub's own registry, never npmjs.com). It uses the run's
   `GITHUB_TOKEN` (`packages: write`), no secret. That registry needs a login even to install, so
