@@ -9,6 +9,7 @@ import {
   DESKTOP_BAND_MARGIN,
   bandCells,
   bandTurns,
+  paneTurns,
   breatheAt,
   growthSpan,
   sweepSpan,
@@ -360,6 +361,32 @@ test('bandTurns: nothing below 120 columns or at no turns, ·5t to 199, spelled 
   expect(bandTurns(5, 199)).toBe('·5t')
   expect(bandTurns(5, 200)).toBe('5 turns')
   expect(bandTurns(1, 200)).toBe('1 turn')
+})
+
+test('bandTurns: the requests join the turns from 180 columns, spelled out from 200, and never alone', () => {
+  // below 180 the band has no room: the count stays as it was
+  expect(bandTurns(5, 120, 12)).toBe('·5t')
+  expect(bandTurns(5, 179, 12)).toBe('·5t')
+  expect(bandTurns(5, 180, 12)).toBe('·5t/12r')
+  expect(bandTurns(5, 199, 12)).toBe('·5t/12r')
+  expect(bandTurns(5, 200, 12)).toBe('5 turns · 12 requests')
+  expect(bandTurns(1, 200, 1)).toBe('1 turn · 1 request')
+  // no requests to report (none counted, or not trusted): the turns alone, as before
+  expect(bandTurns(5, 190, undefined)).toBe('·5t')
+  expect(bandTurns(5, 190, 0)).toBe('·5t')
+  expect(bandTurns(5, 200, undefined)).toBe('5 turns')
+  // no turns, no count, whatever the requests say
+  expect(bandTurns(0, 200, 12)).toBeUndefined()
+  expect(bandTurns(5, 119, 12)).toBeUndefined()
+})
+
+test('paneTurns: the turns, then the requests when there are some', () => {
+  expect(paneTurns(7, 58)).toBe('· 7 turns · 58 requests')
+  expect(paneTurns(1, 1)).toBe('· 1 turn · 1 request')
+  expect(paneTurns(7, undefined)).toBe('· 7 turns')
+  expect(paneTurns(7, 0)).toBe('· 7 turns')
+  expect(paneTurns(undefined, 58)).toBeUndefined()
+  expect(paneTurns(0, 58)).toBeUndefined()
 })
 
 test('bandColumns: the terminal says, Desktop is the viewport less its frame, unmeasured is unknown', () => {

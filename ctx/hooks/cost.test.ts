@@ -16,6 +16,7 @@ import {
   median,
   price,
   sessionLine,
+  sessionRequests,
   shownTurn,
   startTurn,
   stepDone,
@@ -85,6 +86,28 @@ test('a turn spends what the ledger grew by, subagents included', () => {
   expect(s.usds).toHaveLength(1)
   // a turn with a subagent teaches no prices
   expect(s.samples).toHaveLength(0)
+})
+
+// The requests total is trusted only while ctx has seen every turn the engine counts: a resumed
+// session or a mod installed mid-session counts fewer, and its total would read low
+test('sessionRequests: the total, unless ctx missed turns the engine counted', () => {
+  let s = ledgerAt(EMPTY_SPEND, 0)
+  for (const n of [2, 1, 3]) {
+    s = startTurn(s)
+    for (let i = 0; i < n; i++) s = stepDone(s, usage(3, 100, 300_000, 1_000), { startedAt: i, endedAt: i + 1 })
+    s = turnDone(s)
+  }
+  expect(s.requests).toBe(6)
+  expect(s.turns).toBe(3)
+  // the engine agrees (or has not caught up yet): every turn was seen
+  expect(sessionRequests(s, 3)).toBe(6)
+  expect(sessionRequests(s, 2)).toBe(6)
+  // the engine counts more turns than ctx saw: no total rather than a low one
+  expect(sessionRequests(s, 5)).toBeUndefined()
+  // the engine's count unknown: nothing to check it against, nothing to show
+  expect(sessionRequests(s, undefined)).toBeUndefined()
+  // nothing counted: nothing to show
+  expect(sessionRequests(EMPTY_SPEND, 0)).toBeUndefined()
 })
 
 test('cache misses after a gap tell the cache lifetime', () => {

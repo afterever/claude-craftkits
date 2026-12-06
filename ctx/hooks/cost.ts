@@ -113,6 +113,16 @@ export function stepDone(s: CtxSpend, u: ApiUsage, at: { agentId?: string; start
   return next
 }
 
+// The session's main-loop requests, for showing beside the engine's turn count. They are counted
+// here, from the requests ctx saw, so they are shown only while ctx has seen every turn the engine
+// counts (a resumed session, or a mod installed mid-session, counts fewer and would read low).
+// `turns` counts a finished turn the moment it ends, ahead of the engine's count, so `>=` holds
+// at every instant of a normal session.
+export function sessionRequests(s: CtxSpend, engineTurns: number | undefined): number | undefined {
+  if (engineTurns === undefined || s.requests <= 0 || s.turns < engineTurns) return undefined
+  return s.requests
+}
+
 // A turn ended: the main loop's closes the turn; a subagent's run is counted in it
 export function turnDone(s: CtxSpend, agentId?: string): CtxSpend {
   if (!s.cur) return s

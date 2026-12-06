@@ -27,6 +27,7 @@ import {
   missLine,
   rewrite,
   sessionParts,
+  sessionRequests,
   shownTurn,
   startTurn,
   stepDone,
@@ -41,6 +42,7 @@ import {
   bandColumns,
   bandCells,
   bandTurns,
+  paneTurns,
   barRuns,
   breatheAt,
   BUFFER_GLYPH,
@@ -994,7 +996,9 @@ export const register: Register = (on, options) => {
     const wide = cols >= 70
     const step = trend(past).delta
     // the engine's turn count, kept in an atom so the band redraws when it moves; none until read
-    const turnsText = bandTurns((await read($, turnsNow)) ?? undefined, cols)
+    const engineTurns = (await read($, turnsNow)) ?? undefined
+    // the session's requests ride with it, while ctx has seen every turn the engine counts
+    const turnsText = bandTurns(engineTurns, cols, sessionRequests(await read($, spend), engineTurns))
     const marks = await read($, compacted)
     const w = await warning($)
     const barWidth = bandBarWidth(cols, w.level !== 'none')
@@ -1183,13 +1187,13 @@ export const register: Register = (on, options) => {
     } catch {
       turnsDone = undefined
     }
-    const turnCount = turnsDone && turnsDone > 0 ? `· ${turnsDone} ${turnsDone === 1 ? 'turn' : 'turns'}` : undefined
 
     // What this session has paid for and not used: loaded MCP servers it never
     // called, skills and agent types listed for the model and never invoked
     // Dollar figures: what the last turn spent (real, from the ledger), and what
     // the window costs to keep, rewrite and compact (at the learned prices)
     const sp = await read($, spend)
+    const turnCount = paneTurns(turnsDone, sessionRequests(sp, turnsDone))
     const costShown = await read($, costOn)
     const money = costShown && sp.ledger !== undefined
     const rates = money ? ratesOf(sp) : undefined
