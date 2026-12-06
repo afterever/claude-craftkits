@@ -40,6 +40,7 @@ import {
   bandBarWidth,
   bandColumns,
   bandCells,
+  bandTurns,
   barRuns,
   breatheAt,
   BUFFER_GLYPH,
@@ -67,8 +68,6 @@ const PANE = 'ctx'
 const TICK_MS = 15000
 const SKILL_LIMIT = 12
 const GAUGE = 6
-// Claude's own orange (the palettes' `tool`), for the band's calm `ctx` word
-const CLAUDE_ORANGE = '#d97757'
 // Bar runs and category rows share a hover group per category
 const SCOPE = 'ctx:'
 
@@ -141,6 +140,9 @@ const autokeep = atom({ plugin: 'ctx', key: 'autokeep' } as const, false)
 const warned = atom({ plugin: 'ctx', key: 'warned' } as const, 'none')
 const EDIT_LIMIT = 12
 const ASK_LIMIT = 3
+// The engine's turn count as last read. `turns()` is an engine call, not state, so a band that
+// called it would redraw only when something else it reads changed; written here, the count moves the band
+const turnsNow = atom({ plugin: 'ctx', key: 'turnsNow' } as const, null as number | null)
 // What the session spent, per turn, from the engine's cost ledger
 const spend = atom({ plugin: 'ctx', key: 'spend' } as const, EMPTY_SPEND)
 const costOn = atom({ plugin: 'ctx', key: 'costOn' } as const, true)
@@ -447,6 +449,16 @@ function toSnapshot(b: SessionContextBreakdown, detail: CtxDetail, at: number): 
 let started = 0
 let landed = 0
 
+// Reads the engine's turn count into `turnsNow`; a failed call keeps the last count
+async function noteTurns($: EngineInterface) {
+  try {
+    const n = await $.session.turns()
+    await update($, turnsNow, () => n)
+  } catch {
+    // the band just shows what it had
+  }
+}
+
 // Counts at the mode the person chose, so an exact count stays exact
 async function refresh($: EngineInterface) {
   const detail = await read($, mode)
@@ -459,6 +471,7 @@ async function refresh($: EngineInterface) {
     const at = await $.clock.now()
     await update($, snap, () => toSnapshot(b, detail, at))
     await update($, stale, () => false)
+    await noteTurns($)
   } catch {
     // no session bound yet, or the count failed: the last snapshot stays, marked
     if (await read($, snap)) await update($, stale, () => true)
@@ -875,6 +888,8 @@ export const register: Register = (on, options) => {
     } catch {
       // the answer stands either way
     }
+    // after the engine has closed the turn, so the count is the one the person sees
+    if (!e.agentId) await noteTurns($)
     return r
   })
 
@@ -882,7 +897,10 @@ export const register: Register = (on, options) => {
   on('prompt.submit', async ($, e, next) => {
     const text = e.text.trim()
     if (text && !text.startsWith('/')) await update($, asks, list => addRecent(list, clipAsk(text), ASK_LIMIT))
-    return next(e)
+    const r = await next(e)
+    // a prompt sent is a turn counted, with no other write the band reads
+    await noteTurns($)
+    return r
   })
 
   // Every compaction of the main conversation: with autokeep on, the summary is
@@ -975,6 +993,8 @@ export const register: Register = (on, options) => {
     const cols = measured ?? 80
     const wide = cols >= 70
     const step = trend(past).delta
+    // the engine's turn count, kept in an atom so the band redraws when it moves; none until read
+    const turnsText = bandTurns((await read($, turnsNow)) ?? undefined, cols)
     const marks = await read($, compacted)
     const w = await warning($)
     const barWidth = bandBarWidth(cols, w.level !== 'none')
@@ -986,7 +1006,6 @@ export const register: Register = (on, options) => {
     const tide = s ? tideOf(cells, s.max, await read($, fx), nowMs, w.level) : undefined
     const live = Boolean(tide && e.surface === 'terminal' && 'Client' in el && moves(tide))
     const Client = 'Client' in el ? (el as { Client: any }).Client : undefined
-    const heat = paletteOf(look.palette).heat[w.level === 'imminent' ? 2 : 0]
     // Desktop: the bar is an SVG pill, its motion in CSS; its colours always hex
     const Svg = e.surface !== 'terminal' && 'Svg' in el ? (el as { Svg: any }).Svg : undefined
     const svgBar = s && Svg ? pill(s, barWidth, await read($, fx), nowMs, w.level) : undefined
@@ -1012,19 +1031,6 @@ export const register: Register = (on, options) => {
           {s ? (
             <Box flexDirection="row" columnGap={1} flexShrink={1}>
               <Text>🧠</Text>
-              {w.level === 'none' ? (
-                <Text color={CLAUDE_ORANGE}>ctx</Text>
-              ) : live && Client ? (
-                <Client
-                  key="ctx-word"
-                  module="./tide.tsx"
-                  props={{ cells: [...'ctx'].map(ch => ({ ch, color: heat, scope: 'word' })), level: 'subtle', edge: -1, breathe: { at: [0, 1, 2], colors: breath(heat) } }}
-                  width={3}
-                  height={1}
-                />
-              ) : (
-                <Text color={hot} bold>ctx</Text>
-              )}
               {svgBar ? (
                 <Svg key="ctx-pill" source={svgBar.source} alt={`context ${Math.round(s.percent)}% full`} width={svgBar.width} height={svgBar.height} />
               ) : live && Client && tide ? (
@@ -1046,6 +1052,11 @@ export const register: Register = (on, options) => {
                   ...(waterOf(look) ? { mark: waterOf(look)!.water } : {}),
                 })}
               {roomy && step !== undefined && step !== 0 && <Text dimColor>{fmtDelta(step)}</Text>}
+              {turnsText && (
+                <Text key="ctx-turns" dimColor>
+                  {turnsText}
+                </Text>
+              )}
               {wide &&
                 lastTurn &&
                 Pieces({ el, pieces: bandSuffix(lastTurn, cols, { median: sp.usds.length >= 3 ? median(sp.usds) : undefined, subUsd: subUsd(lastTurn, rates) }) })}

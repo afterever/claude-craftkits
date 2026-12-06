@@ -160,6 +160,17 @@ export function bandBarWidth(columns: number, warning: boolean): number {
   return columns < 240 ? 64 : 96
 }
 
+// The band's turn count, from the engine's count: nothing below 120 columns (the band has no room
+// beside the trend and the cost), a terse `·5t` to 199, and spelled out from 200, where the `t`
+// needs no anchor beside `+$0.79·2r`. It stays terse at 160 to 199 because a full band is tightest
+// there (a 48-cell bar, the whole cost suffix and both pace windows; the longer bars start at 200
+// and leave room for the words). Nothing at no turns.
+export function bandTurns(turns: number | undefined, cols: number): string | undefined {
+  if (!turns || turns < 1 || cols < 120) return undefined
+  if (cols < 200) return `·${turns}t`
+  return `${turns} ${turns === 1 ? 'turn' : 'turns'}`
+}
+
 // Desktop's frame around the band (the margins, the close mark and the chart button at its right
 // edge) takes about this many columns of the viewport
 export const DESKTOP_BAND_MARGIN = 10

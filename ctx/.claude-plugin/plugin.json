@@ -1,6 +1,6 @@
 {
   "name": "ctx",
-  "version": "0.8.7",
+  "version": "0.9.0",
   "description": "Context window details like the Desktop app's panel: /ctx opens a pane that docks beside the transcript, and a 📊 button above the prompt toggles it.",
   "author": {
     "name": "afterever"

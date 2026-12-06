@@ -51,6 +51,8 @@ function world(
   ledger?: { usd: number },
   // the plan's rate-limit windows, when the test is on a subscription
   limits: unknown[] = [],
+  // what the engine's turn count answers: a number, or a throw for a failed call
+  turns: () => number = () => 3,
 ) {
   const clock = mock.clock(on, { now: 100_000 })
   // the plugin's store, kept in `stored` so a test can read what was written
@@ -71,7 +73,7 @@ function world(
   })
   on('command.register', async () => ({ value: {} }) as any)
   on('session.id', async () => ({ value: 'now' }) as any)
-  on('session.turns', async () => ({ value: 3 }) as any)
+  on('session.turns', async () => ({ value: turns() }) as any)
   // a tool's result: as many characters as the call's `size` asks
   on('tool.call', async (_$, e) => {
     const size = Number((e as unknown as { size?: number }).size ?? 10)
@@ -170,6 +172,9 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect(await ui.find({ text: '4%' })).toBeDefined()
     // the tokens hug the slash, and a dot parts them from the percent
     expect(await ui.find({ text: '36.5k/1M·' })).toBeDefined()
+    // the engine's turn count, terse at 120 columns; the band no longer has a ctx word
+    expect(await texts(ui)).toContain('·3t')
+    expect(await texts(ui)).not.toContain('ctx')
   })
 }
 
@@ -867,41 +872,96 @@ test('subtle never sweeps', async ($, on) => {
   expect((await barTide(await mountBand($)))?.props.sweep).toBeUndefined()
 })
 
-test('near auto-compact the ctx word and the foam breathe', async ($, on) => {
+test('near auto-compact the foam breathes, and the badge and the turn count both draw', async ($, on) => {
   const clock = world(on, [])
   for (const t of [300_000, 400_000, 500_000, 800_000]) await $.session.measure(measure(t))
   await clock.settle()
   const band = await mountBand($)
-  const all = await tides(band)
-  const word = all.find(p => p.width === 3)
-  expect(word?.props.cells.map((c: { ch: string }) => c.ch).join('')).toBe('ctx')
-  // imminent: the palette's red, breathing
-  expect(word?.props.breathe.colors).toHaveLength(20)
-  expect(word?.props.breathe.colors[10]).toBe('#ff5c5c')
+  // the only Tide client is the bar: no 3-cell word beside it
+  expect((await tides(band)).some(p => p.width === 3)).toBe(false)
   const bar = await barTide(band)
   expect(bar?.props.breathe.at).toEqual([bar?.props.edge])
+  const all = await texts(band)
+  expect(all.some(t => t.startsWith('⚠'))).toBe(true)
+  expect(all).toContain('·3t')
 })
 
-test('the band starts with a brain, and the calm ctx word is Claude orange', async ($, on) => {
+test('the band starts with a brain and has no ctx word', async ($, on) => {
   const clock = world(on, [])
   const count = async (band: any, text: string) => ((await band.findAll({ type: 'Text', text })) as any[]).length
-  const word = async (band: any) => ((await band.findAll({ type: 'Text', text: 'ctx' })) as any[]).map(t => t.props.color)
   // before the first reading the band says Context, with no brain
   const empty = await mountBand($)
   expect(await count(empty, '🧠')).toBe(0)
+  expect(await texts(empty)).not.toContain('ctx')
   await empty.unmount()
   await $.session.measure(measure(36_500))
   await clock.settle()
   const calm = await mountBand($)
   expect(await count(calm, '🧠')).toBe(1)
-  expect(await word(calm)).toEqual(['#d97757'])
+  expect(await texts(calm)).not.toContain('ctx')
   await calm.unmount()
-  // near auto-compact the brain stays and the word leaves orange to breathe
+  // near auto-compact the brain stays, and still no word
   for (const t of [300_000, 400_000, 500_000, 800_000]) await $.session.measure(measure(t))
   await clock.settle()
   const hot = await mountBand($)
   expect(await count(hot, '🧠')).toBe(1)
-  expect(await word(hot)).not.toContain('#d97757')
+  expect(await texts(hot)).not.toContain('ctx')
+})
+
+test("the band's turn count follows the width", async ($, on) => {
+  const clock = world(on, [])
+  await $.session.measure(measure(36_500))
+  await clock.settle()
+  const at = async (cols: number) => texts(await mountBand($, cols))
+  expect(await at(100)).not.toContain('·3t')
+  expect(await at(119)).not.toContain('·3t')
+  expect(await at(120)).toContain('·3t')
+  expect(await at(160)).toContain('·3t')
+  const wide = await at(200)
+  expect(wide).toContain('3 turns')
+  expect(wide).not.toContain('·3t')
+})
+
+test('the count follows the engine between turns: a new prompt moves it with no other redraw', async ($, on) => {
+  let n = 3
+  const clock = world(on, [], [], [], [], {}, [], undefined, [], () => n)
+  await $.session.measure(measure(36_500))
+  await clock.settle()
+  const band = await mountBand($)
+  expect(await texts(band)).toContain('·3t')
+  n = 4
+  await $.prompt.submit({ text: 'next' } as any)
+  await clock.settle()
+  expect(await texts(band)).toContain('·4t')
+})
+
+test('no turns, no count', async ($, on) => {
+  const clock = world(on, [], [], [], [], {}, [], undefined, [], () => 0)
+  await $.session.measure(measure(36_500))
+  await clock.settle()
+  expect((await texts(await mountBand($, 200))).some(t => /\bturns?\b|·\dt/.test(t))).toBe(false)
+})
+
+test('a failing turn count leaves the rest of the band', async ($, on) => {
+  const clock = world(on, [], [], [], [], {}, [], undefined, [], () => {
+    throw new Error('no count')
+  })
+  await $.session.measure(measure(36_500))
+  await clock.settle()
+  const band = await mountBand($)
+  expect(await band.find({ key: 'ctx-toggle' })).toBeDefined()
+  expect(await band.find({ text: '4%' })).toBeDefined()
+  expect((await texts(band)).some(t => /·\dt/.test(t))).toBe(false)
+})
+
+test('the turn count stays with dollars off: it is a count, not money', async ($, on) => {
+  const clock = world(on, [], [], [], [], {}, [], { usd: 3 })
+  await $.session.start({ cwd: 'C:/bats', surface: 'terminal', isInteractive: true })
+  await clock.settle()
+  const band = await mountBand($)
+  expect(await texts(band)).toContain('·3t')
+  await $.command.run({ command: 'ctx', args: 'cost off' } as any)
+  expect(await texts(band)).toContain('·3t')
 })
 
 // the trend in the band, shaded like the pane's: Messages' core to glow, not one theme key
@@ -928,14 +988,14 @@ test("the band's trend in claude keeps the 0.7 colours", { options: { palette: '
   expect(colours.some(c => /^#/.test(c ?? ''))).toBe(false)
 })
 
-test('animation off keeps the hot ctx word still',{ options: { animation: 'off' } }, async ($, on) => {
+test('animation off keeps the hot badge still', { options: { animation: 'off' } }, async ($, on) => {
   const clock = world(on, [])
   for (const t of [300_000, 400_000, 500_000, 800_000]) await $.session.measure(measure(t))
   await clock.settle()
   const band = await mountBand($)
   expect(await tides(band)).toEqual([])
-  const word = ((await band.findAll({ type: 'Text', text: 'ctx' })) as any[]).pop()
-  expect(word.props.color).toBe('error')
+  const badge = ((await band.findAll({ type: 'Text' })) as { text: string; props: { color?: string } }[]).find(t => t.text.startsWith('⚠'))
+  expect(badge?.props.color).toBe('error')
 })
 
 // 0.8.0, the look in the pane

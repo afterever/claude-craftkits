@@ -6,8 +6,8 @@ is filling, what filled it, how to compact on your terms, and what each of those
 It mirrors the Desktop app's context panel, so the same information is one keypress away in the
 terminal. It only observes. It never compacts, rewrites or turns anything off unless you ask.
 
-- **The band** is one line above the prompt: a 🧠 and the word `ctx` in Claude's orange (it breathes near auto-compact), a small bar, the fill, a trend sparkline, the last
-  turn's cost, the plan's pace (or an API account's session total) at the right, and a 📊 button
+- **The band** is one line above the prompt: a 🧠, a small bar (its foam breathes near auto-compact), the fill, a trend sparkline, the turn count
+  from 120 columns (`·5t`, spelled out from 200), the last turn's cost, the plan's pace (or an API account's session total) at the right, and a 📊 button
   that opens the pane. Each category in use gets at least one whole cell of the bar, so the split
   reads even on a nearly empty 1M window, and the free space is water (`████≈~~~~~~~~~~░`). The
   bar is 16 cells, 24 from 130 columns, 48 from 160, 64 from 200 and 96 from 240 (8 under 70), so
@@ -103,7 +103,7 @@ Every effect means something:
 | --- | --- | --- |
 | The foam at the water's edge laps; at `full` the water drifts | the room left | `subtle`, `full` |
 | The cells a turn added shimmer for a moment | what that turn ate | `subtle`, `full` |
-| The `ctx` word and the foam breathe amber, then red | auto-compact is near | `subtle`, `full` (`off`: still, in the hot colour) |
+| The foam breathes amber, then red, beside the `⚠ ~N turns` badge | auto-compact is near | `subtle`, `full` (`off`: still, the badge in the hot colour) |
 | A wave runs back over the freed cells | a compaction gave room back | `full` |
 | The trend's newest point pulses | a turn is running | `subtle`, `full` |
 
@@ -134,7 +134,7 @@ only. The band's trend takes the pane's colours.
 ## Requirements
 
 - A Claude Code build that loads mods (plugins that register `hooks`).
-- Version 0.8.7's tests run on Claude Code 2.1.310. 0.7.0 ran live on 2.1.302, on the terminal and
+- Version 0.9.0's tests run on Claude Code 2.1.337. 0.7.0 ran live on 2.1.302, on the terminal and
   Claude Desktop (the pace in the band); 0.8.0's look was seen live on Windows. The engine API ctx uses was checked against build 2.1.288 (see
   [DESIGN.md](./DESIGN.md)); no older minimum has been tried.
 
