@@ -100,9 +100,7 @@ jobs:
             exit 0
           fi
           cd "$RUNNER_TEMP/package"
-          # --loglevel verbose: a rejected trusted-publisher exchange otherwise
-          # shows only as ENEEDAUTH; this makes npm say why (ctx 0.9.0, 2026-12-06)
-          npm publish --access public --loglevel verbose
+          npm publish --access public
 
       # The same package, again on GitHub Packages, so it is listed in the
       # "Packages" box on the repository homepage. That registry wants a login
