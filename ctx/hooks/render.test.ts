@@ -1036,7 +1036,22 @@ test('a session ctx saw only part of shows the engine’s turns and no request t
   expect(wide.some(t => t.includes('requests'))).toBe(false)
 })
 
-test('the pane puts the requests after the turns, and not when ctx missed turns', async ($, on) => {
+test('the pane leaves the requests out when ctx missed turns the engine counted', async ($, on) => {
+  const ledger = { usd: 0 }
+  const queue: Usage[] = []
+  const clock = world(on, [], [], [], [], {}, [], ledger, [], () => 5)
+  turns(on, queue)
+  await $.session.measure(measure(200_000))
+  await clock.settle()
+  await teach($, queue, ledger)
+  await clock.settle()
+  const pane = await $.ui.mount({ plugin: 'ctx', surface: 'terminal', component: 'Pane', requestId: 'ctx', props: paneProps(48) })
+  expect(await pane.find({ text: '· 5 turns' })).toBeDefined()
+  // the last turn's own "(3 requests · …)" stays; only the session's total is left out
+  expect((await texts(pane)).some(t => /turns? · \d+ requests?/.test(t))).toBe(false)
+})
+
+test('the pane puts the requests after the turns', async ($, on) => {
   const ledger = { usd: 0 }
   const queue: Usage[] = []
   const clock = world(on, [], [], [], [], {}, [], ledger)
