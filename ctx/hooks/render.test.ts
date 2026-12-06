@@ -881,9 +881,22 @@ test('near auto-compact the foam breathes, and the badge and the turn count both
   expect((await tides(band)).some(p => p.width === 3)).toBe(false)
   const bar = await barTide(band)
   expect(bar?.props.breathe.at).toEqual([bar?.props.edge])
+  // the foam breathes in the hot colour: one full breath of 20 steps, red at its peak (the word's old test)
+  expect(bar?.props.breathe.colors).toHaveLength(20)
+  expect(bar?.props.breathe.colors[10]).toBe('#ff5c5c')
   const all = await texts(band)
   expect(all.some(t => t.startsWith('⚠'))).toBe(true)
   expect(all).toContain('·3t')
+})
+
+test('closer to auto-compact than that is amber, not red: the foam breathes the first heat colour', async ($, on) => {
+  const clock = world(on, [])
+  // 850k of the 967k threshold is 88% filled: near, by the fill alone (no history to set a pace)
+  await $.session.measure(measure(850_000))
+  await clock.settle()
+  const bar = await barTide(await mountBand($))
+  expect(bar?.props.breathe.colors).toHaveLength(20)
+  expect(bar?.props.breathe.colors[10]).toBe('#f6d36b')
 })
 
 test('the band starts with a brain and has no ctx word', async ($, on) => {
@@ -955,13 +968,31 @@ test('a failing turn count leaves the rest of the band', async ($, on) => {
 })
 
 test('the turn count stays with dollars off: it is a count, not money', async ($, on) => {
-  const clock = world(on, [], [], [], [], {}, [], { usd: 3 })
+  let n = 3
+  const clock = world(on, [], [], [], [], {}, [], { usd: 3 }, [], () => n)
   await $.session.start({ cwd: 'C:/bats', surface: 'terminal', isInteractive: true })
   await clock.settle()
   const band = await mountBand($)
   expect(await texts(band)).toContain('·3t')
   await $.command.run({ command: 'ctx', args: 'cost off' } as any)
   expect(await texts(band)).toContain('·3t')
+  // the band still redraws with dollars off: a new prompt moves the count it shows
+  n = 4
+  await $.prompt.submit({ text: 'next' } as any)
+  await clock.settle()
+  expect(await texts(band)).toContain('·4t')
+})
+
+// Desktop sends no bodyColumns, so the band's width is the viewport less its frame (10 columns):
+// the count appears from 120 columns, so a viewport of 130, and not at 129
+test("the Desktop band draws the turn count from its viewport's 120 columns", async ($, on) => {
+  const clock = world(on, [])
+  await $.session.measure(measure(36_500))
+  await clock.settle()
+  const at = async (columns: number) =>
+    texts(await $.ui.mount({ plugin: 'ctx', surface: 'desktop', component: 'AbovePrompt', props: bandAt('desktop', 120) as any, viewport: { columns, rows: 40 } }))
+  expect(await at(130)).toContain('·3t')
+  expect(await at(129)).not.toContain('·3t')
 })
 
 // the trend in the band, shaded like the pane's: Messages' core to glow, not one theme key
