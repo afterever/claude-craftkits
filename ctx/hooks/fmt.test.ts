@@ -349,14 +349,17 @@ test('bandBarWidth: the bar grows with the band, so a near-empty window overstat
   expect([240, 400].map(c => bandBarWidth(c, false))).toEqual([96, 96])
 })
 
-test('bandTurns: nothing below 120 columns or at no turns, ·5t to 159, spelled out from 160', () => {
+test('bandTurns: nothing below 120 columns or at no turns, ·5t to 199, spelled out from 200', () => {
   expect(bandTurns(5, 119)).toBeUndefined()
-  expect(bandTurns(undefined, 160)).toBeUndefined()
-  expect(bandTurns(0, 160)).toBeUndefined()
+  expect(bandTurns(undefined, 200)).toBeUndefined()
+  expect(bandTurns(0, 200)).toBeUndefined()
   expect(bandTurns(5, 120)).toBe('·5t')
   expect(bandTurns(5, 159)).toBe('·5t')
-  expect(bandTurns(5, 160)).toBe('5 turns')
-  expect(bandTurns(1, 160)).toBe('1 turn')
+  // 160 is the band's tightest width when everything shows: the terse form stays up to 199
+  expect(bandTurns(5, 160)).toBe('·5t')
+  expect(bandTurns(5, 199)).toBe('·5t')
+  expect(bandTurns(5, 200)).toBe('5 turns')
+  expect(bandTurns(1, 200)).toBe('1 turn')
 })
 
 test('bandColumns: the terminal says, Desktop is the viewport less its frame, unmeasured is unknown', () => {

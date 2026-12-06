@@ -183,6 +183,8 @@ declare module 'claude-code' {
       turnRunning: boolean
       /** Bumped while a one-shot plays on a surface with no Client, so the Desktop pane redraws it. */
       fxTick: number
+      /** The engine's turn count as last read (0.9.0), so the band redraws when it moves; null until read. */
+      turnsNow: number | null
     }
   }
 }

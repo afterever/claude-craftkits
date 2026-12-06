@@ -7,7 +7,7 @@ It mirrors the Desktop app's context panel, so the same information is one keypr
 terminal. It only observes. It never compacts, rewrites or turns anything off unless you ask.
 
 - **The band** is one line above the prompt: a 🧠, a small bar (its foam breathes near auto-compact), the fill, a trend sparkline, the turn count
-  from 120 columns (`·5t`, spelled out from 160), the last turn's cost, the plan's pace (or an API account's session total) at the right, and a 📊 button
+  from 120 columns (`·5t`, spelled out from 200), the last turn's cost, the plan's pace (or an API account's session total) at the right, and a 📊 button
   that opens the pane. Each category in use gets at least one whole cell of the bar, so the split
   reads even on a nearly empty 1M window, and the free space is water (`████≈~~~~~~~~~~░`). The
   bar is 16 cells, 24 from 130 columns, 48 from 160, 64 from 200 and 96 from 240 (8 under 70), so

@@ -916,16 +916,30 @@ test("the band's turn count follows the width", async ($, on) => {
   expect(await at(100)).not.toContain('·3t')
   expect(await at(119)).not.toContain('·3t')
   expect(await at(120)).toContain('·3t')
-  const wide = await at(160)
+  expect(await at(160)).toContain('·3t')
+  const wide = await at(200)
   expect(wide).toContain('3 turns')
   expect(wide).not.toContain('·3t')
+})
+
+test('the count follows the engine between turns: a new prompt moves it with no other redraw', async ($, on) => {
+  let n = 3
+  const clock = world(on, [], [], [], [], {}, [], undefined, [], () => n)
+  await $.session.measure(measure(36_500))
+  await clock.settle()
+  const band = await mountBand($)
+  expect(await texts(band)).toContain('·3t')
+  n = 4
+  await $.prompt.submit({ text: 'next' } as any)
+  await clock.settle()
+  expect(await texts(band)).toContain('·4t')
 })
 
 test('no turns, no count', async ($, on) => {
   const clock = world(on, [], [], [], [], {}, [], undefined, [], () => 0)
   await $.session.measure(measure(36_500))
   await clock.settle()
-  expect((await texts(await mountBand($, 160))).some(t => /\bturns?\b|·\dt/.test(t))).toBe(false)
+  expect((await texts(await mountBand($, 200))).some(t => /\bturns?\b|·\dt/.test(t))).toBe(false)
 })
 
 test('a failing turn count leaves the rest of the band', async ($, on) => {

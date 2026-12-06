@@ -140,6 +140,9 @@ const autokeep = atom({ plugin: 'ctx', key: 'autokeep' } as const, false)
 const warned = atom({ plugin: 'ctx', key: 'warned' } as const, 'none')
 const EDIT_LIMIT = 12
 const ASK_LIMIT = 3
+// The engine's turn count as last read. `turns()` is an engine call, not state, so a band that
+// called it would redraw only when something else it reads changed; written here, the count moves the band
+const turnsNow = atom({ plugin: 'ctx', key: 'turnsNow' } as const, null as number | null)
 // What the session spent, per turn, from the engine's cost ledger
 const spend = atom({ plugin: 'ctx', key: 'spend' } as const, EMPTY_SPEND)
 const costOn = atom({ plugin: 'ctx', key: 'costOn' } as const, true)
@@ -446,6 +449,16 @@ function toSnapshot(b: SessionContextBreakdown, detail: CtxDetail, at: number): 
 let started = 0
 let landed = 0
 
+// Reads the engine's turn count into `turnsNow`; a failed call keeps the last count
+async function noteTurns($: EngineInterface) {
+  try {
+    const n = await $.session.turns()
+    await update($, turnsNow, () => n)
+  } catch {
+    // the band just shows what it had
+  }
+}
+
 // Counts at the mode the person chose, so an exact count stays exact
 async function refresh($: EngineInterface) {
   const detail = await read($, mode)
@@ -458,6 +471,7 @@ async function refresh($: EngineInterface) {
     const at = await $.clock.now()
     await update($, snap, () => toSnapshot(b, detail, at))
     await update($, stale, () => false)
+    await noteTurns($)
   } catch {
     // no session bound yet, or the count failed: the last snapshot stays, marked
     if (await read($, snap)) await update($, stale, () => true)
@@ -874,6 +888,8 @@ export const register: Register = (on, options) => {
     } catch {
       // the answer stands either way
     }
+    // after the engine has closed the turn, so the count is the one the person sees
+    if (!e.agentId) await noteTurns($)
     return r
   })
 
@@ -881,7 +897,10 @@ export const register: Register = (on, options) => {
   on('prompt.submit', async ($, e, next) => {
     const text = e.text.trim()
     if (text && !text.startsWith('/')) await update($, asks, list => addRecent(list, clipAsk(text), ASK_LIMIT))
-    return next(e)
+    const r = await next(e)
+    // a prompt sent is a turn counted, with no other write the band reads
+    await noteTurns($)
+    return r
   })
 
   // Every compaction of the main conversation: with autokeep on, the summary is
@@ -974,14 +993,8 @@ export const register: Register = (on, options) => {
     const cols = measured ?? 80
     const wide = cols >= 70
     const step = trend(past).delta
-    // the engine's own count of finished turns, as the pane reads it; a failed call hides it
-    let turnsDone: number | undefined
-    try {
-      turnsDone = await $.session.turns()
-    } catch {
-      turnsDone = undefined
-    }
-    const turnsText = bandTurns(turnsDone, cols)
+    // the engine's turn count, kept in an atom so the band redraws when it moves; none until read
+    const turnsText = bandTurns((await read($, turnsNow)) ?? undefined, cols)
     const marks = await read($, compacted)
     const w = await warning($)
     const barWidth = bandBarWidth(cols, w.level !== 'none')
