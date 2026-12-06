@@ -7,7 +7,7 @@ It mirrors the Desktop app's context panel, so the same information is one keypr
 terminal. It only observes. It never compacts, rewrites or turns anything off unless you ask.
 
 - **The band** is one line above the prompt: a 🧠, a small bar (its foam breathes near auto-compact), the fill, a trend sparkline, the turn count
-  from 120 columns (`·5t`, spelled out from 200), the last turn's cost, the plan's pace (or an API account's session total) at the right, and a 📊 button
+  from 120 columns (`·5t`; with the session's requests from 180, `·5t/12r`; spelled out from 200), the last turn's cost, the plan's pace (or an API account's session total) at the right, and a 📊 button
   that opens the pane. Each category in use gets at least one whole cell of the bar, so the split
   reads even on a nearly empty 1M window, and the free space is water (`████≈~~~~~~~~~~░`). The
   bar is 16 cells, 24 from 130 columns, 48 from 160, 64 from 200 and 96 from 240 (8 under 70), so
@@ -134,7 +134,7 @@ only. The band's trend takes the pane's colours.
 ## Requirements
 
 - A Claude Code build that loads mods (plugins that register `hooks`).
-- Version 0.9.0's tests run on Claude Code 2.1.337. 0.7.0 ran live on 2.1.302, on the terminal and
+- Version 0.9.1's tests run on Claude Code 2.1.337. 0.7.0 ran live on 2.1.302, on the terminal and
   Claude Desktop (the pace in the band); 0.8.0's look was seen live on Windows. The engine API ctx uses was checked against build 2.1.288 (see
   [DESIGN.md](./DESIGN.md)); no older minimum has been tried.
 
