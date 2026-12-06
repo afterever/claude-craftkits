@@ -995,6 +995,60 @@ test("the Desktop band draws the turn count from its viewport's 120 columns", as
   expect(await at(129)).not.toContain('·3t')
 })
 
+// 0.9.1: the session's requests ride in the turn item. `teach` runs 3 turns of 2, 1 and 3 requests
+test("the session's requests join the turn count from 180 columns, spelled out from 200", async ($, on) => {
+  const ledger = { usd: 0 }
+  const queue: Usage[] = []
+  const clock = world(on, [], [], [], [], {}, [], ledger)
+  turns(on, queue)
+  await $.session.measure(measure(200_000))
+  await clock.settle()
+  await teach($, queue, ledger)
+  await clock.settle()
+  const at = async (cols: number) => texts(await mountBand($, cols))
+  // below 180 the count is as it was: the turns alone
+  const narrow = await at(179)
+  expect(narrow).toContain('·3t')
+  expect(narrow.some(t => /\/\dr/.test(t))).toBe(false)
+  expect(await at(180)).toContain('·3t/6r')
+  expect(await at(199)).toContain('·3t/6r')
+  const wide = await at(200)
+  expect(wide).toContain('3 turns · 6 requests')
+  // the last turn's own `·3r` stays where it was, in the cost suffix
+  expect(wide).toContain('·3r')
+})
+
+test('a session ctx saw only part of shows the engine’s turns and no request total', async ($, on) => {
+  const ledger = { usd: 0 }
+  const queue: Usage[] = []
+  // the engine counts 5 turns; ctx watched 3 of them (a resumed session, a mod installed mid-session)
+  const clock = world(on, [], [], [], [], {}, [], ledger, [], () => 5)
+  turns(on, queue)
+  await $.session.measure(measure(200_000))
+  await clock.settle()
+  await teach($, queue, ledger)
+  await clock.settle()
+  const band = await texts(await mountBand($, 190))
+  expect(band).toContain('·5t')
+  expect(band.some(t => /\/\dr/.test(t))).toBe(false)
+  const wide = await texts(await mountBand($, 200))
+  expect(wide).toContain('5 turns')
+  expect(wide.some(t => t.includes('requests'))).toBe(false)
+})
+
+test('the pane puts the requests after the turns, and not when ctx missed turns', async ($, on) => {
+  const ledger = { usd: 0 }
+  const queue: Usage[] = []
+  const clock = world(on, [], [], [], [], {}, [], ledger)
+  turns(on, queue)
+  await $.session.measure(measure(200_000))
+  await clock.settle()
+  await teach($, queue, ledger)
+  await clock.settle()
+  const pane = await $.ui.mount({ plugin: 'ctx', surface: 'terminal', component: 'Pane', requestId: 'ctx', props: paneProps(48) })
+  expect(await pane.find({ text: '· 3 turns · 6 requests' })).toBeDefined()
+})
+
 // the trend in the band, shaded like the pane's: Messages' core to glow, not one theme key
 const SPARK_GLYPHS = /^[▁▂▃▄▅▆▇█]+$/
 const sparkColours = async (ui: any) =>

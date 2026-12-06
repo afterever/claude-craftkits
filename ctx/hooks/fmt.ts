@@ -165,10 +165,25 @@ export function bandBarWidth(columns: number, warning: boolean): number {
 // needs no anchor beside `+$0.79·2r`. It stays terse at 160 to 199 because a full band is tightest
 // there (a 48-cell bar, the whole cost suffix and both pace windows; the longer bars start at 200
 // and leave room for the words). Nothing at no turns.
-export function bandTurns(turns: number | undefined, cols: number): string | undefined {
+//
+// The session's requests ride in the same item (`·5t/12r`, then `5 turns · 12 requests`) from 180
+// columns: a second item beside the last turn's `·8r` would read as the same unit twice, and the
+// slash ties the pair to the session. The bar stays 48 cells from 160 to 199, so the extra 4 to 6
+// columns land where 20 are spare. Nothing without requests (none counted, or not trusted).
+export function bandTurns(turns: number | undefined, cols: number, requests?: number): string | undefined {
   if (!turns || turns < 1 || cols < 120) return undefined
-  if (cols < 200) return `·${turns}t`
-  return `${turns} ${turns === 1 ? 'turn' : 'turns'}`
+  const reqs = requests && requests > 0 && cols >= 180 ? requests : undefined
+  if (cols < 200) return reqs ? `·${turns}t/${reqs}r` : `·${turns}t`
+  const spelled = `${turns} ${turns === 1 ? 'turn' : 'turns'}`
+  return reqs ? `${spelled} · ${reqs} ${reqs === 1 ? 'request' : 'requests'}` : spelled
+}
+
+// The pane's turn count, beside the trend: the turns, then the session's requests when there are
+// some. Nothing at no turns.
+export function paneTurns(turns: number | undefined, requests?: number): string | undefined {
+  if (!turns || turns < 1) return undefined
+  const spelled = `· ${turns} ${turns === 1 ? 'turn' : 'turns'}`
+  return requests && requests > 0 ? `${spelled} · ${requests} ${requests === 1 ? 'request' : 'requests'}` : spelled
 }
 
 // Desktop's frame around the band (the margins, the close mark and the chart button at its right
