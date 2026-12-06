@@ -144,7 +144,7 @@ Auto-compaction's worst failure is losing the thread: the summary drops which fi
 - **Two levels.** *Near* fires at 10 turns left at the current pace, or 85% of the threshold. *Imminent* fires at 3 turns left, or 95%.
 - **The pace floor.** The turns-left rule only counts once the window is at least 40% of the way to the threshold (60% for imminent). Without it, two readings make one step the whole pace: a single 100k `git log` at 12% full predicted "9 turns left" and warned. The fill rules (85%, 95%) stand regardless.
 - **Once per step.** Each level toasts once as it is reached, and a compaction re-arms both. A warning that repeats every turn gets ignored.
-- **Where it shows.** A toast, the band's `ctx` label and a `⚠ ~N turns` badge in amber or red, and a line in the pane. Below 100 columns the badge takes the sparkline's place, so the band stays one line.
+- **Where it shows.** A toast, the foam breathing and a `⚠ ~N turns` badge in amber or red, and a line in the pane. Below 100 columns the badge takes the sparkline's place, so the band stays one line.
 
 **Guided compact.** `/ctx compact [focus]` (or `c`) calls `$.session.compact` with instructions to keep:
 - the focus the person typed, if any;
@@ -334,14 +334,14 @@ The fill text's green/amber/red (`fillColor`) and the pace's colours (claude-hud
 | `subtle` | the foam laps: the edge cell steps between `≈` and `~`, and between core and glow, about once a second |
 | `full` | the foam laps, and the water drifts: a brighter `~` moves along the free cells, a step every ~600 ms **(builder's call: the timings, tuned by eye)** |
 
-- **The whole bar is one `Client`** (`hooks/tide.tsx`) with a fixed width. It takes the cells (glyph, colour, background) and the effect props below, and runs its motion on the surface's frame clock, so the hooks never run per frame. The `ctx` word at the band's left is a second, 3-cell `Client`, so it can breathe.
+- **The whole bar is one `Client`** (`hooks/tide.tsx`) with a fixed width. It takes the cells (glyph, colour, background) and the effect props below, and runs its motion on the surface's frame clock, so the hooks never run per frame. (Until 0.8.7 the `ctx` word at the band's left was a second, 3-cell `Client`, so it could breathe; 0.9.0 removed it.)
 
 #### The effects
 
 | Effect | Trigger | What it draws | Levels |
 | --- | --- | --- | --- |
 | **Growth glow** | `session.measure` with the API's figure up from the last one (no drop) | for about 1.5 s the cells between the last used cell before and after shimmer through the palette's `sparkle`; if the growth moved no cell, the last used cell glows | `subtle`, `full` |
-| **Breathing** | `warnLevel` is `near` (amber, `heat[0]`) or `imminent` (red, `heat[2]`) | the `ctx` word and the foam (the last used cell in `claude` / `mono`) breathe from the dimmed colour up to the full one, about a 2 s cycle, for as long as the warning stands | `subtle`, `full`; `off` draws them still in the hot colour, as today |
+| **Breathing** | `warnLevel` is `near` (amber, `heat[0]`) or `imminent` (red, `heat[2]`) | the foam (the last used cell in `claude` / `mono`) breathes from the dimmed colour up to the full one, about a 2 s cycle, for as long as the warning stands | `subtle`, `full`; `off` draws it still, and the `⚠` badge stays in the hot colour |
 | **Compaction sweep** | a compaction lands (`afterCompaction`, or a drop past `DROP_RATIO` on `session.measure`) | a wave runs from the old edge back to the new one over about 1.2 s; the cells it passes turn from shore to water, foam at its crest | `full` |
 
 - A sweep wins over a growth glow, and breathing continues underneath both.
@@ -432,6 +432,15 @@ The pane listed its categories in the order `/context` gives them, which put a 1
 
 Seen live on 0.8.6, on a laptop in a narrow Claude Desktop Code tab (about 780 px, ~97 columns): the band's pieces ran over each other, the cost suffix drawing across the pace at the right. **Cause:** Desktop passes the band no `bodyColumns`, so the band read 80, which is the right step for the pill (16 cells) but not for the rest: the sparkline, the delta and the cost suffix were all drawn in full, and `paceStep` returned the full line on Desktop regardless of width. The pane never had the problem because it sizes from `e.viewport.columns`. **Fix:** `bandColumns` gives the band its width on Desktop as `viewport.columns - 10` (the margins, the close mark and the chart button at the right edge take about that), and the band feeds that one number to everything that already shrinks by width on the terminal: `bandBarWidth`, the sparkline, `bandSuffix` and `paceStep`. A wide Desktop window now also gets the longer bars of 0.8.1 to 0.8.3. Where the viewport is not measured (or the surface sends `bodyColumns`) nothing changes. *Seen live:* the defect, in the screenshot above. *Not seen live:* the fix on Desktop; the margin of 10 columns, and 8 px a column for the viewport, are first guesses read off one screenshot, to be tuned if a row still touches at some width.
 
+### 0.9.0: the turn count, and the word goes
+
+The pane already said `· 5 turns` beside the trend, from the engine's own count (`$.session.turns()`), because the sparkline is capped and skips repeats and cannot be counted by eye. The band's figures (`+2k`, `+$0.79`) had no visible denominator, so the band now carries the count too.
+
+- **Its own dim item, after the delta, from 120 columns.** `·5t` from 120 to 159, `5 turns` (`1 turn`) from 160, nothing at no turns or under 120 (`bandTurns` in `fmt.ts`). It is never glued to `+2k`: `+2k·5t` reads as "+2k over 5 turns", but the delta is the last turn's alone. The terse form has no anchor of its own the way `·2r` has the cost beside it, so it is spelled out where the band has the room.
+- **Considered and turned down:** folding it into the trend from 100 columns (the misreading above), showing it only at milestones (useless as a reference), and moving more of the pane's stats up. The session total, the cache hit (shown only when it is below 90%), the requests and the pace are already in the band at the widths that fit them; `~N/turn` is a smoothed `+2k`, and "last turn was N% of it" is pane material.
+- **The `ctx` word is gone.** The 🧠 says what the band is, and the word's 4 columns (word and gap) pay for the count's 4, so the band is no wider at 120 columns. It was also the near-auto-compact alarm (amber, then red, breathing); with it gone the signal is the foam breathing, the `⚠ ~N turns` badge in the hot colour (still, in `animation: off`) and the fill colour. Kept as an option and not taken: showing the word only while a warning stands, which keeps the strongest alarm but moves the band by 4 columns when it appears.
+- **A failed `turns()` call hides the count**, as in the pane. Whether it counts a resumed conversation's earlier turns is still unchecked (see below), so the band shows what the pane shows.
+
 ## Testing
 
 - **Unit tests** (`fmt.test.ts`, `usage.test.ts`, `compact.test.ts`, `cost.test.ts`) cover every rule with a number in it. The price fit is tested against Opus 5.5's list prices. It has to recover them exactly from clean turns, and when a mispriced turn is mixed in. With 1% noise and a small extra charge on most turns, it has to come within 5% (it lands within about 1%). When a behaviour was found wrong, a test pinning the right behaviour came first (the pace floor's `warnLevel(120_000, 967_000, 9)` → `none`).
@@ -484,3 +493,4 @@ Before every release: `claude plugin test ctx`, `claude plugin validate .`, and 
 | 0.8.5 | A 🧠 instead of the battery, and the calm `ctx` word in Claude's orange (`#d97757`) instead of grey |
 | 0.8.6 | The pane's categories largest first, the free space after them, the deferred ones last |
 | 0.8.7 | Fix: the Desktop band narrows with its window (the bar, the sparkline, the cost suffix and the pace) instead of drawing as if 200 columns wide |
+| 0.9.0 | The turn count in the band (120+ columns); the `ctx` word is gone, the 🧠 and the foam carry it |
