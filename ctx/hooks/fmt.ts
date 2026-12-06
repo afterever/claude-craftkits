@@ -160,6 +160,15 @@ export function bandBarWidth(columns: number, warning: boolean): number {
   return columns < 240 ? 64 : 96
 }
 
+// The band's turn count, for the engine's own count of finished turns: nothing below 120 columns
+// (the band has no room beside the trend and the cost), a terse `·5t` to 159, and spelled out from
+// 160, where the `t` needs no anchor beside `+$0.79·2r`. Nothing at no turns.
+export function bandTurns(turns: number | undefined, cols: number): string | undefined {
+  if (!turns || turns < 1 || cols < 120) return undefined
+  if (cols < 160) return `·${turns}t`
+  return `${turns} ${turns === 1 ? 'turn' : 'turns'}`
+}
+
 // Desktop's frame around the band (the margins, the close mark and the chart button at its right
 // edge) takes about this many columns of the viewport
 export const DESKTOP_BAND_MARGIN = 10
