@@ -295,6 +295,9 @@ test('a heavy result is toasted, listed, and forgotten after a compaction', asyn
   expect(await ui.find({ text: '  ~20k' })).toBeDefined()
   expect(await ui.find({ text: '    Grep "atom"' })).toBeDefined()
   expect(await ui.find({ text: '    Bash ls' })).toBeUndefined()
+  // the running turn is already in the engine's count (3), so the result is that turn's
+  expect(await ui.find({ text: 't3' })).toBeDefined()
+  expect(await ui.find({ text: 't4' })).toBeUndefined()
 
   // the window fell from 30k to 5k: what was eaten is gone
   await $.session.measure(measure(5_000))
@@ -1016,6 +1019,31 @@ test("the session's requests join the turn count from 180 columns, spelled out f
   expect(wide).toContain('3 turns · 6 requests')
   // the last turn's own `·3r` stays where it was, in the cost suffix
   expect(wide).toContain('·3r')
+})
+
+// The engine counts a prompt the moment it is sent, ctx only when the turn ends (0.9.2)
+test('the request total stays, and climbs, while a turn runs', async ($, on) => {
+  const ledger = { usd: 0 }
+  const queue: Usage[] = []
+  let n = 3
+  const clock = world(on, [], [], [], [], {}, [], ledger, [], () => n)
+  turns(on, queue)
+  await $.session.measure(measure(200_000))
+  await clock.settle()
+  await teach($, queue, ledger)
+  await clock.settle()
+  const band = await mountBand($, 200)
+  n = 4
+  await $.prompt.submit({ text: 'next' } as any)
+  await $.turn.start({ text: 'next', turnId: 'running' })
+  await clock.settle()
+  expect(await texts(band)).toContain('4 turns · 6 requests')
+  queue.push(u(3, 300, 227_000, 500))
+  for await (const _ of $.turn.step({ turnId: 'running', index: 0, model: 'claude-opus-5-5', messageCount: 3 })) void _
+  await clock.settle()
+  expect(await texts(band)).toContain('4 turns · 7 requests')
+  const pane = await $.ui.mount({ plugin: 'ctx', surface: 'terminal', component: 'Pane', requestId: 'ctx', props: paneProps(48) })
+  expect(await pane.find({ text: '· 4 turns · 7 requests' })).toBeDefined()
 })
 
 test('a session ctx saw only part of shows the engine’s turns and no request total', async ($, on) => {

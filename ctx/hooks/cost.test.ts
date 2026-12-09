@@ -99,11 +99,16 @@ test('sessionRequests: the total, unless ctx missed turns the engine counted', (
   }
   expect(s.requests).toBe(6)
   expect(s.turns).toBe(3)
-  // the engine agrees (or has not caught up yet): every turn was seen
+  // the engine agrees (or reports fewer): every turn was seen
   expect(sessionRequests(s, 3)).toBe(6)
   expect(sessionRequests(s, 2)).toBe(6)
   // the engine counts more turns than ctx saw: no total rather than a low one
+  expect(sessionRequests(s, 4)).toBeUndefined()
   expect(sessionRequests(s, 5)).toBeUndefined()
+  // a running turn is already in the engine's count, so it is one ahead and no turn was missed
+  const running = startTurn(s)
+  expect(sessionRequests(running, 4)).toBe(6)
+  expect(sessionRequests(running, 5)).toBeUndefined()
   // the engine's count unknown: nothing to check it against, nothing to show
   expect(sessionRequests(s, undefined)).toBeUndefined()
   // nothing counted: nothing to show

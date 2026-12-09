@@ -134,7 +134,7 @@ only. The band's trend takes the pane's colours.
 ## Requirements
 
 - A Claude Code build that loads mods (plugins that register `hooks`).
-- Version 0.9.1's tests run on Claude Code 2.1.337. 0.7.0 ran live on 2.1.302, on the terminal and
+- Version 0.9.2's tests run on Claude Code 2.1.340. 0.7.0 ran live on 2.1.302, on the terminal and
   Claude Desktop (the pace in the band); 0.8.0's look was seen live on Windows. The engine API ctx uses was checked against build 2.1.288 (see
   [DESIGN.md](./DESIGN.md)); no older minimum has been tried.
 
