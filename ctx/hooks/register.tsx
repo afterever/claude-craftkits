@@ -827,7 +827,8 @@ export const register: Register = (on, options) => {
         turnChars += text.length
         if (text.length >= EATER_MIN_CHARS) {
           const label = toolLabel(e.tool, args)
-          const turn = (await $.session.turns()) + 1
+          // the engine's count already holds the running turn
+          const turn = await $.session.turns()
           await update($, eaters, list => addEater(list, { tool: e.tool, label, chars: text.length, turn }))
           const tokens = estimateTokens(text.length, await read($, cptAtom))
           if (tokens >= TOAST_TOKENS) $.ui.toast(`${label} added ~${fmtTokens(tokens)} tokens`)
