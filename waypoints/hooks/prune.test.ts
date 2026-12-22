@@ -1,7 +1,7 @@
 import { test, expect } from 'claude-code/testing'
 
 // @ts-ignore plain JavaScript, shared with the module
-import { shownPath, pickPrunable, deleteArgv } from './prune.mjs'
+import { shownPath, pickPrunable, deleteArgvs } from './prune.mjs'
 
 const NOW = new Date(2026, 9, 18, 16, 0).getTime()
 const MIN = 60000
@@ -35,11 +35,11 @@ test('prune takes at most 200 files a run', async () => {
 
 test('the delete names every file as its own argument, no shell', async () => {
   const p = ["C:\\Users\\Ann O'Brien/.claude/mods-data/waypoints/a.json", "C:\\Users\\Ann O'Brien/.claude/mods-data/waypoints/b.json"]
-  expect(deleteArgv(true, p)).toEqual(['cmd', '/d', '/c', 'del', '/f', '/q', "C:\\Users\\Ann O'Brien\\.claude\\mods-data\\waypoints\\a.json", "C:\\Users\\Ann O'Brien\\.claude\\mods-data\\waypoints\\b.json"])
-  expect(deleteArgv(false, ['/home/ann/.claude/mods-data/waypoints/a.json'])).toEqual(['rm', '-f', '--', '/home/ann/.claude/mods-data/waypoints/a.json'])
+  expect(deleteArgvs(true, p)).toEqual([['cmd', '/d', '/c', 'del', '/f', '/q', "C:\\Users\\Ann O'Brien\\.claude\\mods-data\\waypoints\\a.json", "C:\\Users\\Ann O'Brien\\.claude\\mods-data\\waypoints\\b.json"]])
+  expect(deleteArgvs(false, ['/home/ann/.claude/mods-data/waypoints/a.json'])).toEqual([['rm', '-f', '--', '/home/ann/.claude/mods-data/waypoints/a.json']])
 })
 
 test('on Windows a path cmd would read as syntax deletes nothing', async () => {
-  expect(deleteArgv(true, ['C:\\Users\\R&D/.claude/mods-data/waypoints/a.json'])).toBeNull()
-  expect(deleteArgv(true, ['C:\\Users\\50%/.claude/mods-data/waypoints/a.json'])).toBeNull()
+  expect(deleteArgvs(true, ['C:\\Users\\R&D/.claude/mods-data/waypoints/a.json'])).toBeNull()
+  expect(deleteArgvs(true, ['C:\\Users\\50%/.claude/mods-data/waypoints/a.json'])).toBeNull()
 })

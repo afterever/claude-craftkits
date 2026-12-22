@@ -26,7 +26,7 @@ import { newGoal, applyAction, progress, eta, parseCheck, isStopWord, parseTasks
 import { rolesOf, resolveLook } from './palette.mjs'
 import { drawBand, drawPane, statsLine, label, FULL_MS } from './draw.mjs'
 import { createAutoPane } from './pane.mjs'
-import { OTHERS_MS, shownPath, pickPrunable, deleteArgv } from './prune.mjs'
+import { OTHERS_MS, shownPath, pickPrunable, deleteArgvs } from './prune.mjs'
 import { SHELLS, MARK_DELAY_MS, hostBlocker, probeArgv, parseProbe, probeBlocker, shouldMark, markMessage, markArgv } from './herdr.mjs'
 
 const DIR = '/.claude/mods-data/waypoints'
@@ -156,19 +156,23 @@ async function prune($) {
   }
   const paths = pickPrunable(items, { now, self: sessionId + '.json' }).map((name) => dir + '/' + name)
   if (!paths.length) return 'Nothing to prune'
-  const argv = deleteArgv(win, paths)
-  if (!argv) return `Prune did not run: delete old files by hand in ${shownPath(dir)}`
-  let r
-  try {
-    r = await $.process.run(argv)
-  } catch (err) {
-    return `Prune did not run: ${clip(String(err && err.message ? err.message : err), 80)}`
+  const argvs = deleteArgvs(win, paths)
+  if (!argvs) return `Prune did not run: delete old files by hand in ${shownPath(dir)}`
+  let why = ''
+  for (const argv of argvs) {
+    // one run failing does not stop the rest
+    try {
+      const r = await $.process.run(argv)
+      why = r.stderr || 'exit ' + r.exitCode
+    } catch (err) {
+      why = String(err && err.message ? err.message : err)
+    }
   }
   let gone = 0
   for (const p of paths) if (!(await $.fs.exists(p))) gone += 1
   await loadOthers($)
   $.ui.invalidate('ui.render')
-  if (!gone) return `Prune did not run: ${clip(r.stderr || 'exit ' + r.exitCode, 80)}`
+  if (!gone) return `Prune did not run: ${clip(why, 80)}`
   return `Pruned ${gone} old file${gone === 1 ? '' : 's'}`
 }
 

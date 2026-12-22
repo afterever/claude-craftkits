@@ -29,13 +29,30 @@ export function pickPrunable(items, { now, self }) {
 // What cmd would read as syntax rather than as a path
 const CMD_META = /[&|<>^%!"]/
 
-// The host's delete as an argv, no shell: each path is its own argument. On Windows `del`
-// lives in cmd, which parses the line again, so a path holding a cmd metacharacter deletes
-// nothing (null) and the person is sent to the folder instead.
-export function deleteArgv(win, paths) {
-  if (!win) return ['rm', '-f', '--', ...paths]
+// cmd refuses a line past 8191 characters and then deletes nothing
+const CMD_LINE_MAX = 8000
+
+// The host's delete as argvs to run in turn, no shell: each path is its own argument. On
+// Windows `del` lives in cmd, which parses the line again, so a path holding a cmd
+// metacharacter deletes nothing (null) and the person is sent to the folder instead, and
+// the paths are split so that no line passes CMD_LINE_MAX.
+export function deleteArgvs(win, paths) {
+  if (!win) return [['rm', '-f', '--', ...paths]]
   if (paths.some((p) => CMD_META.test(p))) return null
-  return ['cmd', '/d', '/c', 'del', '/f', '/q', ...paths.map((p) => p.replace(/\//g, '\\'))]
+  const head = ['cmd', '/d', '/c', 'del', '/f', '/q']
+  const argvs = []
+  let length = CMD_LINE_MAX
+  for (const path of paths) {
+    const arg = path.replace(/\//g, '\\')
+    const cost = arg.length + 3 // the space before it, and quotes round a path with a space
+    if (length + cost > CMD_LINE_MAX) {
+      argvs.push([...head])
+      length = head.join(' ').length
+    }
+    argvs[argvs.length - 1].push(arg)
+    length += cost
+  }
+  return argvs
 }
 
 // The folder as the person's system writes it, ending in a separator: a Windows home
