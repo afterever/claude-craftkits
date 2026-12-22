@@ -255,6 +255,17 @@ test('/waypoints prune deletes old finished files by full path, with no shell', 
   expect(w.toasts.at(-1)).toBe('Pruned 1 old file')
 })
 
+test('more files than one cmd line holds are deleted in several runs', async ($, on) => {
+  // cmd refuses a line past 8191 characters and then deletes nothing
+  const names = Array.from({ length: 150 }, (_, i) => `0b2110db-8860-46a9-b8a1-${String(i).padStart(12, '0')}.json`)
+  const w = world(on, { files: names.map((name) => ({ name, mtimeMs: NOW - 30 * H, body: finished(30) })) })
+  await start($)
+  await prune($)
+  expect(w.runs.filter((argv) => argv.join(' ').length > 8191)).toEqual([])
+  expect(w.runs.flatMap((argv) => argv.slice(6)).sort()).toEqual(names.map((name) => WIN + name))
+  expect(w.toasts.at(-1)).toBe('Pruned 150 old files')
+})
+
 test('off Windows prune deletes with rm', async ($, on) => {
   const w = world(on, { os: '', home: '/home/bats', files: [{ name: 'a.json', mtimeMs: NOW - 3 * H, body: finished(3) }] })
   await start($)

@@ -261,6 +261,9 @@ this over Claude Code's Bash tool and its permission dialog: typing the command 
   running goal touched within the day. At most 200 a run, oldest first.
 - **Each path is its own argv entry**, so a space or a quote in a name is just part of it. `cmd` still parses its
   line, so on Windows a path holding `& | < > ^ % ! "` runs nothing and the toast sends the person to the folder.
+- **On Windows the delete runs in several commands** (2.9.1). `cmd` refuses a line past 8,191 characters and then
+  deletes nothing, about 95 of these paths, so `deleteArgvs` keeps each line under 8,000. One run failing does not
+  stop the rest. 2.1.0 sent one line, and its tests stubbed `process.run`, its live probe deleting two files.
 - **The toast counts the files really gone** (`$.fs.exists` after the run), never the files picked.
 - **Seen live** (Windows 11, 2026-10-18, a throwaway probe mod): `cmd /d /c del /f /q` through `$.process.run`
   deleted `a.json` and `b c.json`, exit code 0.

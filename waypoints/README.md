@@ -92,6 +92,10 @@ For `auto`, anything but `off` turns it on. `/goal clear` (or `stop`, `off`, `ca
 
 In the band, the **all tasks** button (or `g`) opens the pane. `g` is a button in the band, so it only works while the band shows; `/waypoints` always does.
 
+## What changed in 2.9.1
+
+- **`/waypoints prune` deletes again when there are many old files.** On Windows it named every file on one command line, and Windows' `cmd` refuses a line longer than 8,191 characters, which is about 95 files. Past that it deleted nothing, and because the pane only suggests `prune` past 100 files, following the reminder always failed. The one sign was a short toast, unreadable on a non-English Windows. The delete now runs in as many commands as it needs, up to the same 200 files at a time; run it again if the folder held more.
+
 ## What changed in 2.9.0
 
 - **A green plate marks the call that finishes the plan.** In the terminal, the `waypoints:tasks` call whose `done` leaves every counted task finished now draws one row of black bold text on a green fill, over the plan list: ` ✓ All 5 tasks done · <goal> `. Parked tasks stay out of the count and are named (`· 1 parked`), and a task Claude drops does not hold it back. A call that does not finish the plan, a repeat of `done`, and the Desktop app, VS Code, mobile, an error and the ctrl+o view keep their usual result. If Claude reopens the plan with `add` and finishes it again, the plate comes again. Only that one call is green, so the chat does not fill with it. While a recording masks the screen, the plate is masked like the rest of the mod.
