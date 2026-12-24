@@ -20,7 +20,7 @@ Paste this into Claude Code on the new computer:
 | `subagent-progress` | `afterever/claude-craftkits` (this repo) | 2.2.1 | Progress bar and live panel for subagent work |
 | `prompt-upgrade` | `afterever/claude-craftkits` (this repo) | 0.2.1 | `/prompt-upgrade` turns a rough prompt into a great one before it is sent |
 | `work-report` | `afterever/claude-craftkits` (this repo) | 0.4.1 | `/work-report` shows what Claude has done for you: tasks, hours saved, what that is worth |
-| `waypoints` | `afterever/claude-craftkits` (this repo) | 2.4.0 | Task plan shown as a route above the prompt for a `/goal` or any multi-step work, with a pane that opens by itself; replaces `goal-meter` |
+| `waypoints` | `afterever/claude-craftkits` (this repo) | 3.0.0 | Task plan shown as a route above the prompt for a `/goal` or any multi-step work, with a pane that opens by itself; replaces `goal-meter` |
 | `skins` | `afterever/claude-skins`, branch `afterever` (a fork of `hellosverre/claude-skins`, listed in this repo's marketplace) | 0.6.0.20261223 | Colour scheme and words for the transcript, with the prompt-box border, text and fill slots, and a first run that starts as `cupertino` |
 | `superpowers` | `obra/superpowers` | 7.0.0 | Skills library: brainstorming, planning, test-driven development, debugging and review workflows |
 | `agent-pulse` | `afterever/claude-craftkits` (this repo) | 1.1.0 | Box above the prompt naming the step Claude is on, in color and motion, with a step history |
