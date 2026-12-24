@@ -20,7 +20,7 @@ import { minutes, clock, clip, basename } from './fmt.mjs'
 import { progress, eta, live, weight } from './plan.mjs'
 import { routeCells, miniRoute, runs, FLAG, FLAG_DONE, PARKED, RUNNING } from './route.mjs'
 import { routeSvg, routeAlt, svgWidth } from './svg.mjs'
-import { NOTE_AT, OTHERS_MS } from './prune.mjs'
+import { WARN_AT, ALERT_AT, OTHERS_MS } from './prune.mjs'
 import { VERSION } from './version.mjs'
 
 export const FULL_MS = 8000 // a finished band keeps all its rows this long
@@ -406,14 +406,22 @@ export function drawPane(el, v) {
   }
   const rest = (v.others || []).filter((o) => o.sessionId !== v.sessionId)
   rows.push(Text({ children: [' '] }))
-  rows.push(Text({ bold: true, children: [`Other chats (${rest.length})`] }))
+  const f = v.files
+  const old = (f && f.old) || 0
+  const oldWords = `${old} old file${old === 1 ? '' : 's'}`
+  // the title is bold by itself: bold on the row would undo the count's dim
+  const heading = [Text({ bold: true, children: [`Other chats (${rest.length})`] })]
+  if (old) {
+    const tone = old >= ALERT_AT ? { color: roles.alert } : old >= WARN_AT ? { color: roles.attention } : { dimColor: true }
+    heading.push(Text({ ...tone, children: [` · ${oldWords}`] }))
+  }
+  rows.push(Text({ wrap: 'truncate-end', children: heading }))
   if (!rest.length) rows.push(Text({ dimColor: true, children: ['No other chat has a goal in the last hour.'] }))
   for (const o of rest.slice(0, 15)) rows.push(otherRow(el, v, o))
   rows.push(Text({ children: [' '] }))
   const s = v.settings || {}
   const c = v.commandName || 'waypoints'
-  const f = v.files
-  if (f && f.count > NOTE_AT) rows.push(Text({ dimColor: true, children: [`${f.count} old files in ${f.dir} · /${c} prune, or delete them while no plan is running`] }))
+  if (old >= WARN_AT) rows.push(Text({ dimColor: true, children: [`${oldWords} in ${f.dir} · /${c} prune, or delete them while no plan is running`] }))
   // one row at the pane's narrowest, and cut rather than wrapped where it is narrower still
   rows.push(Text({ dimColor: true, wrap: 'truncate-end', children: [`auto: ${s.auto ? 'on' : 'off'} · /${c} hide|show|clear · look: /config`] }))
   rows.push(Text({ dimColor: true, children: [`waypoints v${VERSION}`] }))

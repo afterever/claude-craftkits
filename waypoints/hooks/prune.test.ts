@@ -1,7 +1,7 @@
 import { test, expect } from 'claude-code/testing'
 
 // @ts-ignore plain JavaScript, shared with the module
-import { shownPath, pickPrunable, deleteArgvs } from './prune.mjs'
+import { shownPath, pickPrunable, countOld, deleteArgvs } from './prune.mjs'
 
 const NOW = new Date(2026, 9, 18, 16, 0).getTime()
 const MIN = 60000
@@ -31,6 +31,15 @@ test('unreadable fresh file is kept: another chat may be writing it', async () =
 test('prune takes at most 200 files a run', async () => {
   const items = Array.from({ length: 250 }, (_, i) => ({ name: `${i}.json`, mtimeMs: NOW - 30 * H - i, goal: null }))
   expect(pickPrunable(items, { now: NOW, self: 's.json' })).toHaveLength(200)
+})
+
+test('the old-file count is every file prune would take, past its 200 a run', async () => {
+  const items = [
+    ...Array.from({ length: 250 }, (_, i) => ({ name: `${i}.json`, mtimeMs: NOW - 30 * H, goal: null })),
+    { name: 'self.json', mtimeMs: NOW - 30 * H, goal: null },
+    { name: 'live.json', mtimeMs: NOW - 3 * H, goal: { status: 'running' } },
+  ]
+  expect(countOld(items, { now: NOW, self: 'self.json' })).toBe(250)
 })
 
 test('the delete names every file as its own argument, no shell', async () => {

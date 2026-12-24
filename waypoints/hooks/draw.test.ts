@@ -366,11 +366,33 @@ test('the hint row fits one row of the pane\'s narrowest width, and is cut rathe
   expect(flat(row).length).toBeLessThanOrEqual(60) // 57 with the longest command name; 2.4.1's row was 91
 })
 
-test('past 100 files the pane names the folder and how to prune it', async () => {
-  const dir = 'C:\\Users\\bats\\.claude\\mods-data\\waypoints\\'
-  const many = lines(drawPane(el, paneView(midway(), { files: { count: 101, dir } })))
-  expect(many.slice(-3)[0]).toBe(`101 old files in ${dir} · /waypoints prune, or delete them while no plan is running`)
-  const few = lines(drawPane(el, paneView(midway(), { files: { count: 100, dir } })))
+const DIR = 'C:\\Users\\bats\\.claude\\mods-data\\waypoints\\'
+const headingOf = (old: number) => drawPane(el, paneView(midway(), { files: { old, dir: DIR } })).children.find((c: any) => flat(c).startsWith('Other chats'))
+
+test('the Other chats line counts the old files, and says nothing when there are none', async () => {
+  expect(flat(headingOf(0))).toBe('Other chats (0)')
+  expect(flat(headingOf(1))).toBe('Other chats (0) · 1 old file')
+  expect(flat(headingOf(86))).toBe('Other chats (0) · 86 old files')
+  expect(headingOf(86).wrap).toBe('truncate-end')
+})
+
+test('the old-file count is dim, then yellow from 50 and red from 100, the title staying bold', async () => {
+  const [title, few] = headingOf(49).children
+  expect(title.bold).toBe(true)
+  // bold on the row would undo the dim
+  expect(headingOf(49).bold).toBeUndefined()
+  expect(few.dimColor).toBe(true)
+  expect(few.color).toBeUndefined()
+  expect(headingOf(50).children[1].color).toBe('#ffcf5c')
+  expect(headingOf(99).children[1].color).toBe('#ffcf5c')
+  expect(headingOf(100).children[1].color).toBe('#ff6b6b')
+  expect(rolesOf('claude').alert).toBe('error')
+})
+
+test('from 50 old files the pane also names the folder and how to prune it', async () => {
+  const many = lines(drawPane(el, paneView(midway(), { files: { old: 50, dir: DIR } })))
+  expect(many.slice(-3)[0]).toBe(`50 old files in ${DIR} · /waypoints prune, or delete them while no plan is running`)
+  const few = lines(drawPane(el, paneView(midway(), { files: { old: 49, dir: DIR } })))
   expect(few.join('\n')).not.toContain('old files in')
 })
 

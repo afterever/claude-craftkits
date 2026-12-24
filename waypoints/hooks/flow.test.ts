@@ -297,6 +297,33 @@ test('a Windows folder cmd cannot take is left for the person, named as Windows 
   expect(w.toasts.at(-1)).toBe('Prune did not run: delete old files by hand in C:\\Users\\R&D\\.claude\\mods-data\\waypoints\\')
 })
 
+const pane = ($: any) =>
+  $.ui.mount({ plugin: 'waypoints', surface: 'terminal', component: 'Pane', requestId: 'waypoints', props: { title: 'Waypoints', isFocused: true, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} } })
+
+test('the pane counts the files prune would delete, and drops them once it has', async ($, on) => {
+  const running = (h: number) => JSON.stringify({ status: 'running', updatedAt: NOW - h * H, tasks: [] })
+  const w = world(on, { files: [
+    { name: 'sess-1.json', mtimeMs: NOW - 30 * H, body: finished(30) }, // this chat's: never
+    { name: 'a.json', mtimeMs: NOW - 30 * H, body: running(30) }, // untouched a day
+    { name: 'b.json', mtimeMs: NOW - 3 * H, body: finished(3) }, // finished hours ago
+    { name: 'c.json', mtimeMs: NOW - 3 * H, body: running(3) }, // still running
+    { name: 'd.json', mtimeMs: NOW - 10 * MIN, body: finished(0.1) }, // just finished
+    { name: 'e.json', mtimeMs: NOW - 10 * MIN, body: finished(3) }, // finished long ago, written since
+  ] })
+  on('ui.open', async () => ({ value: { isPlaced: true } }) as any)
+  await start($)
+  // opening the pane is what reads the folder
+  await $.command.run({ command: 'waypoints', args: '' } as any)
+  const before = await pane($)
+  expect(await before.find({ text: ' · 3 old files' })).toBeDefined()
+  await prune($)
+  expect(w.toasts.at(-1)).toBe('Pruned 3 old files')
+  await before.unmount()
+  const after = await pane($)
+  expect(await after.find({ text: 'Other chats (1)' })).toBeDefined()
+  expect(await after.find({ text: ' · 3 old files' })).toBeUndefined()
+})
+
 test('a turn that ends with only parked work left finishes the plan', async ($, on) => {
   const w = world(on)
   // the engine's own end of the turn, beneath the mod

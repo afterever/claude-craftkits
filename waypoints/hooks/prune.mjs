@@ -1,26 +1,34 @@
-// The data folder's upkeep: which chats' files the pane lists, when it says the folder has
-// grown, what /waypoints prune deletes and the delete it runs, and how the folder is named
+// The data folder's upkeep: which chats' files the pane lists, how many are old, what /waypoints prune deletes and the delete it runs, and how the folder is named
 // to the person. Pure, so the rules are tested without the engine.
 
 export const OTHERS_MS = 3600000 // other chats' goals shown in /waypoints
-export const NOTE_AT = 100 // past this many files the pane names the folder
+export const WARN_AT = 50 // old files: the count turns yellow and the pane names the folder
+export const ALERT_AT = 100 // old files: the count turns red
 
 export const DEAD_MS = 24 * 3600000 // restore() never loads a file this old again
 export const PRUNE_MAX = 200 // files one /waypoints prune deletes at most
 
-// The file names /waypoints prune deletes, oldest first. items: { name, mtimeMs, goal },
-// goal null for a file that did not parse. Never this chat's file; never a running goal
-// touched within DEAD_MS. A file that did not parse is kept for OTHERS_MS, as another chat
-// may be writing it right now.
-export function pickPrunable(items, { now, self }) {
+// Whether /waypoints prune would delete this file. item: { name, mtimeMs, goal }, goal null
+// for a file that did not parse. Never this chat's file; never a running goal touched within
+// DEAD_MS. A file that did not parse is kept for OTHERS_MS, as another chat may be writing it
+// right now.
+export function isOld(it, { now, self }) {
   const old = (ms) => now - (ms || 0) > OTHERS_MS
+  if (it.name === self) return false
+  if (now - (it.mtimeMs || 0) > DEAD_MS) return true
+  if (!it.goal) return old(it.mtimeMs)
+  return it.goal.status !== 'running' && old(it.goal.endedAt || it.mtimeMs)
+}
+
+// How many there are, which the pane shows: every one, past what a single run takes
+export function countOld(items, ctx) {
+  return items.filter((it) => isOld(it, ctx)).length
+}
+
+// The file names one /waypoints prune deletes, oldest first
+export function pickPrunable(items, ctx) {
   return items
-    .filter((it) => {
-      if (it.name === self) return false
-      if (now - (it.mtimeMs || 0) > DEAD_MS) return true
-      if (!it.goal) return old(it.mtimeMs)
-      return it.goal.status !== 'running' && old(it.goal.endedAt || it.mtimeMs)
-    })
+    .filter((it) => isOld(it, ctx))
     .sort((a, b) => (a.mtimeMs || 0) - (b.mtimeMs || 0))
     .slice(0, PRUNE_MAX)
     .map((it) => it.name)

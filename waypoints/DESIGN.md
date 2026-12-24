@@ -146,7 +146,7 @@ Opened by hand (`/waypoints`, `g`) as today, **and now automatically** (see belo
 
 Last goal check: not met yet: …
 
-Other chats (2)
+Other chats (2) · 63 old files
   agent-pulse: palette work     ●━●━◉┄○┄◎   60% · ~5m
   work-report: band setting     ●━●━●━●━✦   done ✓
 
@@ -164,9 +164,13 @@ auto: on · /waypoints hide|show|clear · look: /config
 - **Other chats.** Each row: label and title, a **mini route** (2 cells per task: node + leg, ending with `◎`, or
   `✦` when done; one glyph per task when more than 12), then `pct% · ~ETA`, `done ✓`, `stopped` or `planning`.
   Coloured with the same roles.
+- **Old files** (3.0.0). The heading ends with how many files `/waypoints prune` would delete: dim below 50,
+  `attention` from 50 (`WARN_AT`), `alert` from 100 (`ALERT_AT`), nothing at 0. The title is bold on its own, so
+  the row does not undo the count's dim. The title's `(N)` is not a file count: it counts other chats' goals that
+  are running, or finished, in files written within the hour.
 - The last row shows `auto`'s state (not the word that would flip it), the commands, and points to `/config` for
-  the look and the pane's opening. Past 100 data files, a row above it names the folder and `/waypoints prune`
-  (2.1.0, see Pruning).
+  the look and the pane's opening. From 50 old files, a row above it names the folder and `/waypoints prune`, with
+  the heading's number (2.1.0 reminded past 100 data files, counting all of them; 3.0.0, see Pruning).
 
 ## Auto-opening the pane
 
@@ -210,7 +214,8 @@ mods:
 | `done` | done legs, done nodes, connectors, duration bars | `tool` core → `tool` glow, shaded along the route by position (cell index / route width) |
 | `active` | the pulsing node, the spinner, header numbers (accent) | `shimmerOf(palette, 'tool')`; still: `phase.tool` |
 | `pending` | pending legs and nodes, `next` row | `phase.idle` |
-| `attention` | goal check not met, paused, interrupted | `phase.approval` |
+| `attention` | goal check not met, paused, interrupted; 50 old files or more | `phase.approval` |
+| `alert` | 100 old files or more | `outcome.error` |
 | `ok` | `✓` of a finished goal, `done ✓` | `outcome.ok` |
 | `sparkle` | finish sweep, `✦` | `sparkle[]` |
 | agent | `◆ <by>` | `agentColorOf(palette, by)` (same colour Agent-Pulse gives that agent) |
@@ -255,6 +260,10 @@ delete, so `/waypoints prune` runs the host's own through `$.process.run` with a
 `cmd /d /c del /f /q <paths>` on Windows (`OS` is `Windows_NT`), `rm -f -- <paths>` elsewhere. The person chose
 this over Claude Code's Bash tool and its permission dialog: typing the command is the confirmation.
 
+- **One rule, two readers** (3.0.0): `isOld` in `prune.mjs` decides both what prune deletes and what the pane
+  counts (`countOld`, uncapped), so the two numbers cannot disagree. The pane's refresh opens only files written
+  within the day; an older one is old whatever it holds. The list refreshes when the pane opens, on its 15 s tick
+  and after a prune, not at session start.
 - **What goes** (`pickPrunable` in `prune.mjs`): other chats' finished goals that ended over an hour ago (the ones
   the pane no longer lists), any file untouched for 24 hours (`restore()` never loads one that old again), and an
   unreadable file once it is an hour old (younger, another chat may be writing it). Never this chat's file, never a
