@@ -109,6 +109,7 @@ export function rolesOf(name) {
     activeStill: p.phase.tool,
     pending: p.phase.idle,
     attention: p.phase.approval,
+    alert: p.outcome.error,
     ok: p.outcome.ok,
     sparkle: p.sparkle,
     heat: p.heat[0],

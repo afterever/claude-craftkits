@@ -26,7 +26,7 @@ import { newGoal, applyAction, progress, eta, parseCheck, isStopWord, parseTasks
 import { rolesOf, resolveLook } from './palette.mjs'
 import { drawBand, drawPane, statsLine, label, FULL_MS } from './draw.mjs'
 import { createAutoPane } from './pane.mjs'
-import { OTHERS_MS, shownPath, pickPrunable, deleteArgvs } from './prune.mjs'
+import { OTHERS_MS, DEAD_MS, shownPath, pickPrunable, countOld, deleteArgvs } from './prune.mjs'
 import { SHELLS, MARK_DELAY_MS, hostBlocker, probeArgv, parseProbe, probeBlocker, shouldMark, markMessage, markArgv } from './herdr.mjs'
 
 const DIR = '/.claude/mods-data/waypoints'
@@ -72,7 +72,7 @@ let switched = false // this load already asked to switch to managed mode
 let look = { palette: 'ember', level: 'subtle' }
 let roles = rolesOf('ember')
 let others = []
-let fileCount = 0 // the data folder's .json files, this chat's included
+let oldCount = 0 // the data folder's files /waypoints prune would delete
 let transcriptPath = ''
 const agentNames = new Map()
 let waiting = [] // what the last turn left running in the background, named, from the Stop hook
@@ -111,26 +111,30 @@ async function restore($) {
 async function loadOthers($) {
   const dir = home + DIR
   const list = []
-  let count = 0
+  const items = []
+  const self = sessionId + '.json'
   try {
     for (const entry of await $.fs.list(dir)) {
       if (entry.kind !== 'file' || !entry.name.endsWith('.json')) continue
-      count += 1
-      if (entry.name === sessionId + '.json') continue
-      if (now - (entry.mtimeMs || 0) > OTHERS_MS) continue
-      try {
-        const g = JSON.parse(await $.fs.read(dir + '/' + entry.name))
-        if (!g || !Array.isArray(g.tasks)) continue
-        if (g.status !== 'running' && now - (g.endedAt || 0) > OTHERS_MS) continue
-        list.push(g)
-      } catch {
-        // a file another chat is writing right now; next refresh reads it
+      const age = now - (entry.mtimeMs || 0)
+      let g = null
+      // past DEAD_MS a file is old whatever it holds, so it is not opened
+      if (entry.name !== self && age <= DEAD_MS) {
+        try {
+          g = JSON.parse(await $.fs.read(dir + '/' + entry.name))
+        } catch {
+          // a file another chat is writing right now; next refresh reads it
+        }
       }
+      items.push({ name: entry.name, mtimeMs: entry.mtimeMs, goal: g })
+      if (age > OTHERS_MS || !g || !Array.isArray(g.tasks)) continue
+      if (g.status !== 'running' && now - (g.endedAt || 0) > OTHERS_MS) continue
+      list.push(g)
     }
   } catch {
     // no folder yet
   }
-  fileCount = count
+  oldCount = countOld(items, { now, self })
   others = list.sort((a, b) => (a.status === 'running' ? 0 : 1) - (b.status === 'running' ? 0 : 1) || b.updatedAt - a.updatedAt)
 }
 
@@ -822,7 +826,7 @@ export function register(on, opts) {
     if (e.requestId !== PANE) return next(e)
     const el = $.ui.resolve(e)
     const width = Math.max(50, (e.props && e.props.bodyColumns) || 100)
-    const files = { count: fileCount, dir: shownPath(home + DIR) }
+    const files = { old: oldCount, dir: shownPath(home + DIR) }
     // the running task twinkles in the pane too: the same Client as the band's route
     const pulse = el.Client ? (key, props, w) => el.Client({ key, module: './pulse.mjs', props, width: w, height: 1 }) : undefined
     return drawPane(el, { g: G, now, mask, roles, level: look.level, width, others, sessionId, commandName, settings, files, pulse, svg: e.surface !== 'terminal' })

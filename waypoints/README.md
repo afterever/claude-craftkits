@@ -86,11 +86,18 @@ The standing line is the one thing the global `CLAUDE.md` bullet used to do. If 
 | `/waypoints hide`, `show` | Hides or shows the band, and says so in a toast. The footer stays. A new goal or plan shows it again. |
 | `/waypoints auto on`, `off` | Turns the standing line on or off. On by default; the choice is kept between sessions. The pane's last row shows which it is. |
 | `/waypoints clear` | Marks this chat's running goal as stopped; the band keeps showing `stopped` for the `Finished plan stays` time (a minute by default). A finished goal is left as it is. |
-| `/waypoints prune` | Deletes old files in `~/.claude/mods-data/waypoints/`: other chats' goals that finished over an hour ago, and files untouched for a day. Never this chat's file, never a running goal's. It deletes them straight away, with no dialog: typing the command is the confirmation. Past 100 files the pane names the folder and reminds you. |
+| `/waypoints prune` | Deletes old files in `~/.claude/mods-data/waypoints/`: other chats' goals that finished over an hour ago, and files untouched for a day. Never this chat's file, never a running goal's. It deletes them straight away, with no dialog: typing the command is the confirmation. The pane shows how many such files there are, and from 50 names the folder and reminds you. |
 
 For `auto`, anything but `off` turns it on. `/goal clear` (or `stop`, `off`, `cancel`, `end`, `none`, `reset`) stops the goal in the same way. If Claude Code will not give the mod the name `/waypoints`, it registers `/waypoints-mod` instead.
 
 In the band, the **all tasks** button (or `g`) opens the pane. `g` is a button in the band, so it only works while the band shows; `/waypoints` always does.
+
+## What changed in 3.0.0
+
+- **The pane counts the old files.** The line reads `Other chats (0) · 86 old files`: the number `/waypoints prune` would delete. It is dim below 50, yellow from 50 and red from 100, and is left off when there are none. A run deletes at most 200, so past that the count drops by 200 each time.
+- **The reminder comes at 50 files, not past 100.** The row naming the folder now gives the same count. Before, it counted every data file, including this chat's and recent ones, and called them all old.
+
+Nothing else changes, and nothing is deleted until you type `/waypoints prune`.
 
 ## What changed in 2.9.1
 
