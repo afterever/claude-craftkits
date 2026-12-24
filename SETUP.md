@@ -16,14 +16,14 @@ Paste this into Claude Code on the new computer:
 
 | Mod | Source | Tested | What it is |
 | --- | --- | --- | --- |
-| `ctx` | `afterever/claude-craftkits` (this repo) | 0.8.6 | Context window pane and band, compacting on your terms, the plan's pace, its look |
+| `ctx` | `afterever/claude-craftkits` (this repo) | 0.9.2 | Context window pane and band, compacting on your terms, the plan's pace, its look |
 | `subagent-progress` | `afterever/claude-craftkits` (this repo) | 2.2.1 | Progress bar and live panel for subagent work |
 | `prompt-upgrade` | `afterever/claude-craftkits` (this repo) | 0.2.1 | `/prompt-upgrade` turns a rough prompt into a great one before it is sent |
-| `work-report` | `afterever/claude-craftkits` (this repo) | 0.4.1 | `/work-report` shows what Claude has done for you: tasks, hours saved, what that is worth |
+| `work-report` | `afterever/claude-craftkits` (this repo) | 0.5.0 | `/work-report` shows what Claude has done for you: tasks, hours saved, what that is worth |
 | `waypoints` | `afterever/claude-craftkits` (this repo) | 3.0.0 | Task plan shown as a route above the prompt for a `/goal` or any multi-step work, with a pane that opens by itself; replaces `goal-meter` |
 | `skins` | `afterever/claude-skins`, branch `afterever` (a fork of `hellosverre/claude-skins`, listed in this repo's marketplace) | 0.6.0.20261223 | Colour scheme and words for the transcript, with the prompt-box border, text and fill slots, and a first run that starts as `cupertino` |
 | `superpowers` | `obra/superpowers` | 7.0.0 | Skills library: brainstorming, planning, test-driven development, debugging and review workflows |
-| `agent-pulse` | `afterever/claude-craftkits` (this repo) | 1.1.0 | Box above the prompt naming the step Claude is on, in color and motion, with a step history |
+| `agent-pulse` | `afterever/claude-craftkits` (this repo) | 1.1.3 | Box above the prompt naming the step Claude is on, in color and motion, with a step history |
 | `arsenal` | `afterever/claude-craftkits` (this repo) | 0.4.6 | Button in the footer under the prompt that opens a docked menu: Prompt Upgrade switch, Sound notifications switch with a sound for your Enter and one for Claude, shortcuts to `/prompt-upgrade` and `/work-report`, and your own skills and commands (USER and PROJECT), each of which you can turn off |
 
 ## Install
